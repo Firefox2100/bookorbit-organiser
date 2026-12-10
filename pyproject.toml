@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling>=1.27", "hatch-vcs>=0.5"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bookorbit-organiser"
+dynamic = ["version"]
+description = "Evidence-first metadata processing for the BookOrbit Book Dock"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "GPL-3.0-only" }
+authors = [{ name = "BookOrbit Organiser contributors" }]
+dependencies = []
+
+[project.scripts]
+bookorbit-organiser = "bookorbit_organiser.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bookorbit_organiser"]
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.version.raw-options]
+fallback_version = "0.0.0"
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/bookorbit_organiser/_version.py"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.uv]
+package = true
+
