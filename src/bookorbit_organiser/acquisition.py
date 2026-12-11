@@ -134,4 +134,4 @@ class WebDavArtifactSource:
 
 def _match_key(value: str) -> str:
     value = re.sub(r"\s*\(\d+\)\s*$", "", value)
-    return re.sub(r"[^a-z0-9]+", "", value.casefold())
+    return "".join(character for character in value.casefold() if character.isalnum())

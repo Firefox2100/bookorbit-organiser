@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from bookorbit_organiser.acquisition import ArtifactResolutionError, WebDavArtifactSource
+from bookorbit_organiser.acquisition import ArtifactResolutionError, WebDavArtifactSource, _match_key
 from bookorbit_organiser.http import HttpError
 from bookorbit_organiser.webdav import WebDavResource
 
@@ -24,6 +24,9 @@ class FakeWebDav:
 
 
 class AcquisitionTests(unittest.TestCase):
+    def test_match_key_preserves_unicode_letters(self) -> None:
+        self.assertEqual(_match_key("张学良口述历史 (3392)"), "张学良口述历史")
+
     def test_resolves_unit_from_filename_suffix_without_listing(self) -> None:
         name = "Synthetic Title - Synthetic Author.epub"
         relative = f"Synthetic Author/{name}"

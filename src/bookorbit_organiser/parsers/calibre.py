@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 
+from .structured_epub import extract_structured_epub
+
 
 DC = "{http://purl.org/dc/elements/1.1/}"
 
@@ -32,6 +34,9 @@ class ParsedEbook:
     text_characters: int
     text_lines: int
     replacement_characters: int
+    sections_path: Path
+    section_count: int
+    spine_documents: int
 
     def manifest(self) -> dict[str, object]:
         return {
@@ -42,6 +47,9 @@ class ParsedEbook:
             "text_characters": self.text_characters,
             "text_lines": self.text_lines,
             "replacement_characters": self.replacement_characters,
+            "sections_path": str(self.sections_path),
+            "section_count": self.section_count,
+            "spine_documents": self.spine_documents,
         }
 
 
@@ -63,6 +71,8 @@ class CalibreEbookParser:
         metadata_path = output_root / "metadata.opf"
         text_path = output_root / "content.txt"
         manifest_path = output_root / "manifest.json"
+        normalized_epub_path = output_root / "normalized.epub"
+        sections_path = output_root / "sections.json"
         with tempfile.TemporaryDirectory(prefix="bookorbit-calibre-") as temporary_name:
             temporary = Path(temporary_name)
             input_path = temporary / f"input.{normalized_format}"
@@ -70,7 +80,9 @@ class CalibreEbookParser:
             environment = {**os.environ, "CALIBRE_CONFIG_DIRECTORY": str(temporary / "calibre-config")}
             self._run([self.ebook_meta, str(input_path), "--to-opf", str(metadata_path)], environment)
             self._run([self.ebook_convert, str(input_path), str(text_path), "--txt-output-formatting=plain"], environment)
+            self._run([self.ebook_convert, str(input_path), str(normalized_epub_path)], environment)
         metadata = parse_opf(metadata_path)
+        section_count, spine_documents = extract_structured_epub(normalized_epub_path, sections_path)
         text = text_path.read_text(encoding="utf-8", errors="replace")
         result = ParsedEbook(
             format=normalized_format,
@@ -80,6 +92,9 @@ class CalibreEbookParser:
             text_characters=len(text),
             text_lines=len(text.splitlines()),
             replacement_characters=text.count("\ufffd"),
+            sections_path=sections_path,
+            section_count=section_count,
+            spine_documents=spine_documents,
         )
         manifest_path.write_text(json.dumps(result.manifest(), ensure_ascii=False, indent=2), encoding="utf-8")
         return result

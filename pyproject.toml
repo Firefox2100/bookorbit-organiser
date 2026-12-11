@@ -10,7 +10,11 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "GPL-3.0-only" }
 authors = [{ name = "BookOrbit Organiser contributors" }]
-dependencies = []
+dependencies = [
+    "langchain>=1,<2",
+    "langchain-openai>=1,<2",
+    "pydantic>=2.10,<3",
+]
 
 [project.scripts]
 bookorbit-organiser = "bookorbit_organiser.cli:main"

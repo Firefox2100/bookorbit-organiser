@@ -44,6 +44,28 @@ class DatabaseTests(unittest.TestCase):
                 connection.close()
             self.assertEqual(row, (1, "renamed-synthetic.epub", 124, 1))
 
+    def test_migration_creates_metadata_search_storage(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            database = Database(Path(directory) / "state.sqlite3")
+            database.migrate()
+            connection = sqlite3.connect(database.path)
+            try:
+                version = connection.execute("SELECT version FROM schema_version").fetchone()
+                tables = {
+                    row[0] for row in connection.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table'"
+                    )
+                }
+            finally:
+                connection.close()
+            self.assertEqual(version, (5,))
+            self.assertIn("metadata_search_runs", tables)
+            self.assertIn("metadata_search_candidates", tables)
+            self.assertIn("metadata_reconciliation_runs", tables)
+            self.assertIn("reconciliation_approvals", tables)
+            self.assertIn("metadata_writebacks", tables)
+            self.assertIn("ocr_documents", tables)
+
 
 if __name__ == "__main__":
     unittest.main()

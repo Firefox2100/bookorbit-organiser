@@ -92,6 +92,13 @@ class Settings:
     timeout_seconds: int
     maximum_artifact_bytes: int
     extracted_path: Path
+    llm_base_url: str
+    llm_model: str
+    llm_api_key: str
+    llm_timeout_seconds: int
+    ocr_device: str
+    ocr_batch_limit: int
+    ocr_image: str
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -131,5 +138,12 @@ class Settings:
             timeout_seconds=_positive_int("BOOKORBIT_TIMEOUT_SECONDS", 30, maximum=90),
             maximum_artifact_bytes=_positive_int("BOOKORBIT_MAX_ARTIFACT_BYTES", 4 * 1024 * 1024 * 1024),
             extracted_path=Path(os.getenv("BOOKORBIT_EXTRACTED_PATH", "data/extracted")),
+            llm_base_url=os.getenv("LLM_BASE_URL", "http://127.0.0.1:8081/v1").rstrip("/"),
+            llm_model=os.getenv("LLM_MODEL", "qwen4-35b-a3b-heretic"),
+            llm_api_key=_secret("LLM_API_KEY") or "localai",
+            llm_timeout_seconds=_positive_int("LLM_TIMEOUT_SECONDS", 180, maximum=900),
+            ocr_device=os.getenv("BOOKORBIT_OCR_DEVICE", "gpu:0").strip(),
+            ocr_batch_limit=_positive_int("BOOKORBIT_OCR_BATCH_LIMIT", 25, maximum=10000),
+            ocr_image=os.getenv("BOOKORBIT_OCR_IMAGE", "bookorbit-paddleocr:3.2.1-cu118").strip(),
         )
 

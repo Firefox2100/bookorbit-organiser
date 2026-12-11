@@ -7,7 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import time
-from typing import Mapping
+from typing import Iterator, Mapping
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -58,6 +58,42 @@ class Transport:
                 delay = 2**attempt
             time.sleep(delay)
         raise AssertionError("retry loop exhausted")
+
+    def stream_sse(self, url: str, headers: Mapping[str, str] | None = None) -> Iterator[tuple[str | None, object]]:
+        """Yield parsed JSON Server-Sent Events without buffering the complete search."""
+        request_headers = {
+            "User-Agent": "bookorbit-organiser/0.1 (+read-only metadata client)",
+            "Accept": "text/event-stream",
+        }
+        request_headers.update(headers or {})
+        request = Request(url, headers=request_headers, method="GET")
+        try:
+            with self._opener.open(request, timeout=self.timeout) as response:
+                event_name: str | None = None
+                data_lines: list[str] = []
+                for raw_line in response:
+                    line = raw_line.decode("utf-8", "replace").rstrip("\r\n")
+                    if line == "":
+                        if data_lines:
+                            try:
+                                yield event_name, json.loads("\n".join(data_lines))
+                            except json.JSONDecodeError as exc:
+                                raise HttpError("Remote service returned malformed SSE JSON") from exc
+                        event_name = None
+                        data_lines = []
+                    elif line.startswith("event:"):
+                        event_name = line[6:].strip() or None
+                    elif line.startswith("data:"):
+                        data_lines.append(line[5:].lstrip())
+                if data_lines:
+                    try:
+                        yield event_name, json.loads("\n".join(data_lines))
+                    except json.JSONDecodeError as exc:
+                        raise HttpError("Remote service returned malformed SSE JSON") from exc
+        except HTTPError as exc:
+            raise HttpError(f"HTTP {exc.code} from remote service", exc.code) from exc
+        except (URLError, TimeoutError) as exc:
+            raise HttpError("Remote metadata search was unavailable") from exc
 
     def download(self, url: str, destination: Path, headers: Mapping[str, str], *, maximum_bytes: int, expected_bytes: int | None = None) -> tuple[str, int]:
         """Stream one response to a new file and return its SHA-256 and size."""
